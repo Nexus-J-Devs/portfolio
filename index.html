@@ -62,23 +62,35 @@ document.querySelectorAll('.screen').forEach(s=>{ro.observe(s);
 <script type="module">
 try{
 const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js');
-const c=document.querySelector('canvas'),r=new THREE.WebGLRenderer({canvas:c,alpha:true,antialias:true});
-r.setPixelRatio(Math.min(devicePixelRatio,2));
-const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,100);cam.position.z=9;
-const shape=new THREE.Group();scene.add(shape);
-const geo=new THREE.IcosahedronGeometry(2.6,2);
-shape.add(new THREE.LineSegments(new THREE.WireframeGeometry(geo),new THREE.LineBasicMaterial({color:0x55649a,transparent:true,opacity:.28})));
-shape.add(new THREE.Points(geo,new THREE.PointsMaterial({color:0x55649a,size:.07})));
-const core=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,0),new THREE.MeshStandardMaterial({color:0xaab4dc,flatShading:true,roughness:.6}));shape.add(core);
-scene.add(new THREE.AmbientLight(0xffffff,1.6));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(3,4,5);scene.add(sun);
-let mx=0,my=0,on=true;
-addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
-function size(){const w=c.clientWidth,h=c.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
- shape.position.x=0;shape.scale.setScalar(Math.min(1,cam.aspect*1.1));r.render(scene,cam)}
-addEventListener('resize',size);size();
-new IntersectionObserver(e=>on=e[0].isIntersecting).observe(c);
-if(!calm)r.setAnimationLoop(t=>{if(!on)return;shape.rotation.y=t*.00012+mx*.6;shape.rotation.x=my*.4+scrollY*.0008;core.rotation.y=-t*.0003;r.render(scene,cam)});
-}catch(e){console.log('3D unavailable',e)}
+const c=document.querySelector('canvas');
+const renderer=new THREE.WebGLRenderer({canvas:c,alpha:true,antialias:true,powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.z=9;
+const artwork=new THREE.Group();scene.add(artwork);
+const shellGeometry=new THREE.IcosahedronGeometry(2.65,2);
+const shell=new THREE.LineSegments(new THREE.WireframeGeometry(shellGeometry),new THREE.LineBasicMaterial({color:0x65749b,transparent:true,opacity:.34}));
+artwork.add(shell);
+const nodes=new THREE.Points(shellGeometry,new THREE.PointsMaterial({color:0x7e8caf,size:.045,transparent:true,opacity:.78,sizeAttenuation:true}));
+artwork.add(nodes);
+const inner=new THREE.Group();artwork.add(inner);
+const core=new THREE.Mesh(new THREE.IcosahedronGeometry(1.18,1),new THREE.MeshStandardMaterial({color:0x9ba9d0,flatShading:true,roughness:.72,metalness:.04}));
+inner.add(core);
+const coreLines=new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(1.2,1)),new THREE.LineBasicMaterial({color:0x56658e,transparent:true,opacity:.25}));
+inner.add(coreLines);
+const halo=new THREE.Mesh(new THREE.TorusGeometry(1.62,.008,6,120),new THREE.MeshBasicMaterial({color:0x8794b8,transparent:true,opacity:.38}));
+halo.rotation.set(.9,.35,.2);artwork.add(halo);
+scene.add(new THREE.AmbientLight(0xffffff,1.35));
+const key=new THREE.DirectionalLight(0xffffff,2.1);key.position.set(3,4,5);scene.add(key);
+const fill=new THREE.DirectionalLight(0x9aa8d1,.7);fill.position.set(-4,-2,3);scene.add(fill);
+let active=true,inView=true,visible=document.visibilityState==='visible',baseScale=1,px=0,py=0,targetX=0,targetY=0,lastSize='';
+function resize(){const w=Math.max(1,c.clientWidth),h=Math.max(1,c.clientHeight),stamp=w+'x'+h;if(stamp===lastSize)return;lastSize=stamp;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();baseScale=Math.min(1,Math.max(.68,w/h*1.08));artwork.scale.setScalar(baseScale);renderer.render(scene,camera)}
+const observer=new ResizeObserver(resize);observer.observe(c);resize();
+window.addEventListener('pointermove',e=>{const b=c.getBoundingClientRect();const inside=e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom;targetX=inside?((e.clientX-b.left)/b.width-.5):0;targetY=inside?((e.clientY-b.top)/b.height-.5):0},{passive:true});
+const visibility=new IntersectionObserver(entries=>{inView=entries[0].isIntersecting;active=inView&&visible;if(!active)renderer.render(scene,camera)});visibility.observe(c);
+document.addEventListener('visibilitychange',()=>{visible=document.visibilityState==='visible';active=inView&&visible;if(!active)renderer.render(scene,camera)});
+if(!calm){renderer.setAnimationLoop(t=>{if(!active)return;px+=(targetX-px)*.035;py+=(targetY-py)*.035;artwork.rotation.y=t*.000075+px*.22;artwork.rotation.x=py*.16;inner.rotation.y=-t*.00012;inner.rotation.x=Math.sin(t*.00022)*.045;halo.rotation.z=t*.00008;const pulse=1+Math.sin(t*.0007)*.008;artwork.scale.setScalar(baseScale*pulse);renderer.render(scene,camera)})}else{renderer.render(scene,camera)}
+}catch(error){console.warn('Portfolio 3D visual unavailable:',error)}
 </script><script>const L=[...document.querySelectorAll('.side nav a')];
 function spy(){let k=0;L.forEach((a,i)=>{if(document.querySelector(a.hash).getBoundingClientRect().top<innerHeight*.4)k=i});if(innerHeight+scrollY>=document.body.scrollHeight-4)k=L.length-1;L.forEach((a,i)=>a.classList.toggle('on',i===k))}
 addEventListener('scroll',spy,{passive:true});spy();</script></body></html>
